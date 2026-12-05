@@ -33,12 +33,6 @@ struct ContentView: View {
                                felt: director.save.has(.velvetFelt) ? Color(red: 0.4, green: 0.1, blue: 0.5) : Color(red: 0.05, green: 0.45, blue: 0.2),
                                goldChips: director.save.has(.clayChips))
                 }
-            case .craps:
-                if let t = director.craps {
-                    CrapsView(table: t, day: director.dayLabel,
-                              felt: director.save.has(.velvetFelt) ? Color(red: 0.4, green: 0.1, blue: 0.5) : Color(red: 0.05, green: 0.45, blue: 0.2),
-                              goldChips: director.save.has(.clayChips))
-                }
             case .banked:
                 if let t = director.banked {
                     BankedView(table: t, day: director.dayLabel,

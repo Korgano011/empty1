@@ -80,10 +80,12 @@ enum HandEval {
     // MARK: Texas Hold'em
 
     static let categoryNames = ["High Card", "Pair", "Two Pair", "Three of a Kind", "Straight",
-                                "Flush", "Full House", "Four of a Kind", "Straight Flush"]
+                                "Flush", "Full House", "Four of a Kind", "Straight Flush", "Five of a Kind"]
 
-    /// A comparable score for exactly five cards (bigger wins).
+    /// A comparable score for exactly five cards (bigger wins). Jokers are wild: each becomes whatever card helps most,
+    /// and five of a kind beats a straight flush.
     static func score5(_ c: [Card]) -> Int {
+        if c.contains(where: \.isJoker) { return wildScore5(c) }
         var counts = [Int](repeating: 0, count: 15)
         for card in c { counts[card.rank] += 1 }
         let flush = c.allSatisfy { $0.suit == c[0].suit }
@@ -110,6 +112,69 @@ enum HandEval {
         var s = category
         for i in 0..<5 { s = s * 15 + (i < tiebreak.count ? tiebreak[i] : 0) }
         return s
+    }
+
+    /// Five cards with at least one wild joker: tries the best way to make sets, a flush and a straight, and keeps the best.
+    private static func wildScore5(_ c: [Card]) -> Int {
+        let nat = c.filter { !$0.isJoker }
+        let w = c.count - nat.count
+        var counts = [Int](repeating: 0, count: 15)
+        for card in nat { counts[card.rank] += 1 }
+        let maxCount = counts.max() ?? 0
+
+        // Five of a kind (five jokers, or naturals all one rank): category 9, ranked by the rank.
+        if maxCount + w >= 5 {
+            let r = nat.first?.rank ?? 14
+            return ((((9 * 15 + r) * 15) * 15) * 15) * 15
+        }
+
+        var best = 0
+        // A card of rank `r` (any suit not already held at that rank, so the hand stays real).
+        func fill(_ r: Int, _ hand: [Card], preferring suit: Suit? = nil) -> Card {
+            let used = Set(hand.filter { $0.rank == r }.map(\.suit))
+            if let suit, !used.contains(suit) { return Card(rank: r, suit: suit) }
+            return Card(rank: r, suit: Suit.allCases.first { !used.contains($0) } ?? .spades)
+        }
+
+        // Sets: pile the jokers onto the best rank held (most copies, then highest); spare jokers become aces.
+        if let top = (2...14).filter({ counts[$0] == maxCount && maxCount > 0 }).max() {
+            var hand = nat
+            var left = w
+            while left > 0 && hand.filter({ $0.rank == top }).count < 4 {
+                hand.append(fill(top, hand)); left -= 1
+            }
+            var r = 14
+            while left > 0 && r >= 2 {
+                if hand.filter({ $0.rank == r }).count < 4 && r != top { hand.append(fill(r, hand)); left -= 1 } else { r -= 1 }
+            }
+            best = max(best, score5(hand))
+        }
+
+        // Flush: all the naturals share a suit; jokers become the highest cards of that suit not already held.
+        let suits = Set(nat.map(\.suit))
+        if suits.count <= 1 {
+            let suit = suits.first ?? .spades
+            var hand = nat
+            for r in stride(from: 14, through: 2, by: -1) where hand.count < 5 && !hand.contains(where: { $0.rank == r }) {
+                hand.append(Card(rank: r, suit: suit))
+            }
+            best = max(best, score5(hand))
+        }
+
+        // Straight (or straight flush): the highest five-in-a-row window the naturals fit; jokers fill the gaps.
+        let ranks = nat.map(\.rank)
+        if Set(ranks).count == ranks.count {
+            let flushSuit = suits.count <= 1 ? (suits.first ?? .spades) : nil
+            for high in stride(from: 14, through: 5, by: -1) {
+                let window = high == 5 ? [14, 2, 3, 4, 5] : Array((high - 4)...high)
+                guard ranks.allSatisfy(window.contains) else { continue }
+                var hand = nat
+                for r in window where !ranks.contains(r) { hand.append(fill(r, hand, preferring: flushSuit)) }
+                best = max(best, score5(hand))
+                break
+            }
+        }
+        return best
     }
 
     /// The best five-card score out of up to seven cards.

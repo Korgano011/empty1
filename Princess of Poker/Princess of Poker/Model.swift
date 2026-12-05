@@ -53,12 +53,10 @@ struct GirlLook {
     static let lavenderDress = Color(red: 0.71, green: 0.58, blue: 0.93)
     static let lavenderDressHi = Color(red: 0.92, green: 0.86, blue: 1)
 
+    /// Newcomers' curls after the adjustment: red, black, brown or blonde (Lavender keeps her own lavender curls).
     static let hairColors: [(String, Color)] = [
-        ("pink", Color(red: 1, green: 0.45, blue: 0.7)), ("blue", Color(red: 0.25, green: 0.5, blue: 1)),
-        ("red", Color(red: 0.85, green: 0.12, blue: 0.1)), ("blonde", Color(red: 0.98, green: 0.84, blue: 0.4)),
-        ("jet black", Color(red: 0.08, green: 0.07, blue: 0.1)), ("purple", Color(red: 0.55, green: 0.25, blue: 0.85)),
-        ("green", Color(red: 0.2, green: 0.75, blue: 0.35)), ("orange", Color(red: 1, green: 0.55, blue: 0.1)),
-        ("silver", Color(red: 0.82, green: 0.84, blue: 0.9)), ("teal", Color(red: 0.1, green: 0.7, blue: 0.7))]
+        ("red", Color(red: 0.85, green: 0.12, blue: 0.1)), ("black", Color(red: 0.08, green: 0.07, blue: 0.1)),
+        ("brown", Color(red: 0.42, green: 0.25, blue: 0.12)), ("blonde", Color(red: 0.98, green: 0.84, blue: 0.4))]
     static let lipColors: [Color] = [
         Color(red: 0.9, green: 0.05, blue: 0.2), Color(red: 1, green: 0.4, blue: 0.7), Color(red: 0.95, green: 0.45, blue: 0.1),
         Color(red: 0.15, green: 0.35, blue: 0.95), Color(red: 0.7, green: 0.0, blue: 0.4), Color(red: 0.95, green: 0.75, blue: 0.1),

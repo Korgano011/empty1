@@ -14,7 +14,8 @@ struct Card: Identifiable, Hashable, Codable {
     /// Sneaky Queens: the Princess of Poker's picture is on this queen (winning hands pay 2×).
     var princess = false
 
-    var id: Int { rank == 0 ? 52 : (rank - 2) * 4 + suit.rawValue }
+    /// Jokers are 52…55, one per suit — each suit is a different joker design (see `JokerStyle`).
+    var id: Int { rank == 0 ? 52 + suit.rawValue : (rank - 2) * 4 + suit.rawValue }
     var isJoker: Bool { rank == 0 }
 
     static let joker = Card(rank: 0, suit: .spades)
@@ -35,10 +36,36 @@ struct Card: Identifiable, Hashable, Codable {
 
 enum Deck {
     static func shuffled(joker: Bool = false) -> [Card] {
+        shuffled(jokers: joker ? 1 : 0)
+    }
+
+    /// A 52-card deck plus up to two jokers: the Princess (spades) and Lavender (hearts).
+    static func shuffled(jokers: Int) -> [Card] {
         var cards = Suit.allCases.flatMap { s in (2...14).map { Card(rank: $0, suit: s) } }
-        if joker { cards.append(.joker) }
+        let order: [Suit] = [.spades, .hearts]
+        cards += order.prefix(max(0, min(2, jokers))).map { Card(rank: 0, suit: $0) }
         return cards.shuffled()
     }
+}
+
+/// The two joker designs: the Princess on black (black suits) and Lavender on pink (red suits).
+enum JokerStyle {
+    case princessBlack, lavenderPink
+
+    init(_ card: Card) {
+        self = card.suit.isRed ? .lavenderPink : .princessBlack
+    }
+
+    var isPrincess: Bool { self == .princessBlack }
+
+    var background: [Color] {
+        switch self {
+        case .princessBlack: [Color(white: 0.18), .black]
+        case .lavenderPink: [Color(red: 1.0, green: 0.68, blue: 0.85), Color(red: 0.93, green: 0.35, blue: 0.62)]
+        }
+    }
+
+    var trim: Color { self == .princessBlack ? .yellow : .white }
 }
 
 /// A playing card face (or back). `wild` tints wild cards; `held` shows the HELD banner.
@@ -47,6 +74,8 @@ struct CardView: View {
     var faceUp = true
     var held = false
     var wild = false
+    /// Deuces wild hold'em: a wild 2 shows the Princess (clubs, spades) or Lavender (hearts, diamonds).
+    var wildPortrait = false
     var dim = false
     /// Hearts: the queen of spades drawn as a blonde pin-up.
     var pinup = false
@@ -102,11 +131,31 @@ struct CardView: View {
     @ViewBuilder private func face(_ card: Card) -> some View {
         let color: Color = card.isJoker ? .purple : (card.suit.isRed ? .red : .black)
         if card.isJoker {
-            VStack(spacing: 2) {
-                Text("★").font(.system(size: width * 0.42))
-                Text("JOKER").font(.system(size: width * 0.17, weight: .black, design: .rounded))
+            JokerFace(style: JokerStyle(card), width: width)
+        } else if wildPortrait && card.rank == 2 {
+            // A wild deuce: the Princess on clubs and spades, Lavender on hearts and diamonds.
+            ZStack {
+                Canvas { ctx, size in
+                    if card.suit.isRed {
+                        drawGirlBust(ctx, size: size, skin: Color(red: 0.96, green: 0.8, blue: 0.66), look: .lavender, talking: false, now: .distantPast)
+                    } else {
+                        drawGirlBust(ctx, size: size, skin: .princessSkin, look: .princess, talking: false, now: .distantPast)
+                    }
+                }
+                .padding(.top, width * 0.14)
+                .padding(.bottom, width * 0.24)
+                VStack {
+                    HStack {
+                        corner(card, color)
+                            .padding(.horizontal, width * 0.03)
+                            .background(Color.white.opacity(0.8), in: RoundedRectangle(cornerRadius: width * 0.06))
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .padding(width * 0.05)
             }
-            .foregroundStyle(color)
+            .clipShape(RoundedRectangle(cornerRadius: width * 0.1))
         } else if pinup {
             ZStack {
                 PinupQueen()
@@ -179,6 +228,48 @@ struct CardView: View {
             .overlay {
                 Text("♛").font(.system(size: width * 0.42)).foregroundStyle(Color.yellow.opacity(0.85))
             }
+    }
+}
+
+/// A joker's face: the Princess or Lavender's portrait on the joker's colour, with JOKER across the bottom.
+struct JokerFace: View {
+    let style: JokerStyle
+    let width: CGFloat
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: style.background, startPoint: .top, endPoint: .bottom)
+            Canvas { ctx, size in
+                if style.isPrincess {
+                    drawGirlBust(ctx, size: size, skin: .princessSkin, look: .princess, talking: false, now: .distantPast)
+                } else {
+                    drawGirlBust(ctx, size: size, skin: Color(red: 0.96, green: 0.8, blue: 0.66), look: .lavender, talking: false, now: .distantPast)
+                }
+            }
+            .padding(.top, width * 0.12)
+            .padding(.bottom, width * 0.22)
+            VStack {
+                HStack {
+                    Text("★")
+                        .font(.system(size: width * 0.22, weight: .black))
+                    Spacer()
+                    Text("★")
+                        .font(.system(size: width * 0.22, weight: .black))
+                }
+                Spacer()
+                Text("JOKER")
+                    .font(.system(size: width * 0.17, weight: .black, design: .rounded))
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(style.trim)
+            .padding(width * 0.06)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: width * 0.1))
+        .overlay {
+            RoundedRectangle(cornerRadius: width * 0.1)
+                .strokeBorder(style.trim.opacity(0.7), lineWidth: 1.5)
+        }
     }
 }
 

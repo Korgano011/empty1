@@ -40,7 +40,7 @@ struct HoldemView: View {
 
                     VStack(spacing: 6) {
                         if table.draw {
-                            Text("Five Card Draw")
+                            Text(table.gameName)
                                 .font(.system(size: 16, weight: .heavy, design: .rounded))
                                 .foregroundStyle(.yellow)
                         } else {
@@ -53,6 +53,8 @@ struct HoldemView: View {
                             ForEach(0..<5, id: \.self) { i in
                                 // Caribbean Stud: only the Princess's first card is face up until the reveal.
                                 CardView(card: table.board[safe: i], faceUp: !table.caribbean || i == 0 || table.dealerShown,
+                                         wild: table.board[safe: i].map(table.isWild) ?? false,
+                                         wildPortrait: table.board[safe: i].map(table.isWild) ?? false,
                                          width: min(48, size.width * 0.1))
                             }
                         }
@@ -83,7 +85,7 @@ struct HoldemView: View {
                         let step = min(w + 4, (size.width * 0.5 - 56) / Double(hole.count) - 2)
                         HStack(spacing: step - w) {
                             ForEach(hole) { card in
-                                CardView(card: card, dim: table.human.folded, width: w)
+                                CardView(card: card, wild: table.isWild(card), wildPortrait: table.isWild(card), dim: table.human.folded, width: w)
                             }
                         }
                         .frame(width: w + step * Double(hole.count - 1))
@@ -170,7 +172,7 @@ struct HoldemView: View {
                     ForEach(me.hole) { card in
                         let out = table.discards.contains(card.id)
                         Button { table.toggleDiscard(card) } label: {
-                            CardView(card: card, width: 58)
+                            CardView(card: card, wild: table.isWild(card), wildPortrait: table.isWild(card), width: 58)
                                 .opacity(out ? 0.45 : 1)
                                 .overlay(alignment: .top) {
                                     if out {
@@ -188,7 +190,11 @@ struct HoldemView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.15), value: table.discards)
-                actionButton(table.discards.isEmpty ? "Stand pat" : "Draw \(table.discards.count)", .pink) { table.confirmDraw() }
+                if table.pineapple {
+                    actionButton(table.discards.isEmpty ? "Pick one to throw away" : "Throw it away", table.discards.isEmpty ? .gray : .pink) { table.confirmDraw() }
+                } else {
+                    actionButton(table.discards.isEmpty ? "Stand pat" : "Draw \(table.discards.count)", .pink) { table.confirmDraw() }
+                }
             }
         } else if table.humanToAct && table.caribbean {
             HStack(spacing: 8) {

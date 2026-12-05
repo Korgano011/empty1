@@ -32,27 +32,39 @@ import SwiftUI
     enum Action { case fold, check, call, raise(to: Int) }
 
     /// Tonight's game. They take turns night by night; night 2 (the co-workers) is always blackjack.
-    /// Blackjack, pai gow poker and craps are played at their own banked tables (`BlackjackTable`, `PaiGowTable`, `CrapsTable`) for real money,
+    /// Pineapple Hold'em is Texas Hold'em with three hole cards — everyone throws one away before the betting starts.
+    /// It comes in Joker Pineapple and Deuces Wild Pineapple too.
+    /// Joker Texas Hold'em, Joker Omaha and Joker Five Card Draw are played here too, with two wild jokers in the deck,
+    /// and so are Deuces Wild Texas Hold'em, Deuces Wild Omaha and Deuces Wild Five Card Draw, where every 2 is wild.
+    /// Blackjack and pai gow poker are played at their own banked tables (`BlackjackTable`, `PaiGowTable`) for real money,
     /// and so are three card poker, let it ride, red dog, mississippi stud and crazy 4 poker (`BankedTable`).
     /// Hearts, nines, pedro and pişti are played at their own tables (`HeartsTable`, `NinesTable`, `PedroTable`, `PistiTable`) just for fun — they make no money;
     /// so are pepper, spades, domino hearts, 400, big 4s, all fives and knaves (`TrickTable`).
     enum Game: CaseIterable {
-        case texas, omaha, draw, caribbean, blackjack, paigow, craps, threeCard, letItRide, redDog, mississippiStud, crazy4
+        case texas, pineapple, omaha, draw, jokerTexas, jokerOmaha, jokerDraw, jokerPineapple, deucesTexas, deucesOmaha, deucesDraw, deucesPineapple, caribbean, blackjack, paigow, threeCard, letItRide, redDog, mississippiStud, crazy4
         case hearts, nines, pedro, pisti, big2, ninetyNine, ohHell, californiaJack, pepper, spades, dominoHearts, fourHundred, allFours, allFives, knaves
         /// The day-by-day rotation: the money-makers, then a game of hearts.
-        static let rotation: [Game] = [.texas, .omaha, .caribbean, .blackjack, .paigow, .craps, .hearts]
+        static let rotation: [Game] = [.texas, .omaha, .caribbean, .blackjack, .paigow, .jokerTexas, .hearts]
         static func forNight(_ night: Int) -> Game {
             night == 1 ? .ninetyNine : rotation[(max(2, night) - 2) % rotation.count]
         }
         var name: String {
             switch self {
             case .texas: "Texas Hold'em"
+            case .pineapple: "Pineapple Hold'em"
             case .omaha: "Omaha Hold'em"
             case .draw: "Five Card Draw"
+            case .jokerTexas: "Joker Texas Hold'em"
+            case .jokerOmaha: "Joker Omaha"
+            case .jokerDraw: "Joker Five Card Draw"
+            case .deucesTexas: "Deuces Wild Texas Hold'em"
+            case .deucesOmaha: "Deuces Wild Omaha"
+            case .deucesDraw: "Deuces Wild Five Card Draw"
+            case .jokerPineapple: "Joker Pineapple"
+            case .deucesPineapple: "Deuces Wild Pineapple"
             case .caribbean: "Caribbean Stud"
             case .blackjack: "Blackjack"
             case .paigow: "Pai Gow Poker"
-            case .craps: "Craps"
             case .threeCard: "Three Card Poker"
             case .letItRide: "Let It Ride"
             case .redDog: "Red Dog"
@@ -78,12 +90,20 @@ import SwiftUI
         var icon: String {
             switch self {
             case .texas: "suit.spade.fill"
+            case .pineapple: "3.square.fill"
             case .omaha: "suit.club.fill"
             case .draw: "arrow.triangle.2.circlepath"
+            case .jokerTexas: "star.fill"
+            case .jokerOmaha: "star.circle.fill"
+            case .jokerDraw: "star.square.fill"
+            case .deucesTexas: "2.square.fill"
+            case .deucesOmaha: "2.circle"
+            case .deucesDraw: "2.circle.fill"
+            case .jokerPineapple: "star.leadinghalf.filled"
+            case .deucesPineapple: "2.square"
             case .caribbean: "sun.max.fill"
             case .blackjack: "21.circle.fill"
             case .paigow: "square.split.2x1.fill"
-            case .craps: "dice.fill"
             case .threeCard: "3.circle.fill"
             case .letItRide: "arrow.uturn.backward.circle.fill"
             case .redDog: "dog.fill"
@@ -114,11 +134,15 @@ import SwiftUI
             return g == self ? .texas : g
         }
         /// How the host pitches it to passersby.
-        var pitch: String { isForFun || self == .blackjack || self == .paigow || self == .craps || self == .redDog ? "a girls game of \(name.lowercased())" : "a girls poker game" }
+        var pitch: String { isForFun || self == .blackjack || self == .paigow || self == .redDog ? "a girls game of \(name.lowercased())" : "a girls poker game" }
         /// Hearts, nines, pedro and pişti: no money on the table.
         var isForFun: Bool { self == .hearts || self == .nines || self == .pedro || self == .pisti || self == .big2 || self == .ninetyNine || self == .ohHell || self == .californiaJack
             || self == .pepper || self == .spades || self == .dominoHearts || self == .fourHundred
             || self == .allFours || self == .allFives || self == .knaves }
+        /// The joker games (hold'em, Omaha, draw, pineapple): two wild jokers join the deck — the Princess and Lavender.
+        var hasJokers: Bool { self == .jokerTexas || self == .jokerOmaha || self == .jokerDraw || self == .jokerPineapple }
+        /// The deuces wild games (hold'em, Omaha, draw, pineapple): all four 2s are wild (no jokers).
+        var deucesWild: Bool { self == .deucesTexas || self == .deucesOmaha || self == .deucesDraw || self == .deucesPineapple }
         /// Passersby to invite: hearts, pedro and pişti need two to make four, nines one to make three; poker seats up to three.
         var newcomerSeats: Int {
             switch self {
@@ -147,10 +171,20 @@ import SwiftUI
     var seats: [Seat]
     let game: Game
     /// Omaha Hold'em (four hole cards, use exactly two) instead of Texas Hold'em.
-    var omaha: Bool { game == .omaha }
+    var omaha: Bool { game == .omaha || game == .jokerOmaha || game == .deucesOmaha }
+    /// Two wild jokers in the deck (the joker versions of hold'em, Omaha and draw).
+    var jokers: Bool { game.hasJokers }
+    /// How many jokers go in the deck.
+    var jokerCount: Int { jokers ? 2 : 0 }
+    /// Pineapple Hold'em: three hole cards, throw one away before the first betting round.
+    var pineapple: Bool { game == .pineapple || game == .jokerPineapple || game == .deucesPineapple }
+    /// Every 2 is wild (Deuces Wild Texas Hold'em and Deuces Wild Omaha).
+    var deuces: Bool { game.deucesWild }
+    /// A wild deuce, marked WILD on the board and in your hand.
+    func isWild(_ c: Card) -> Bool { deuces && c.rank == 2 }
     var caribbean: Bool { game == .caribbean }
     /// Five Card Draw: five cards each, one round of betting, a draw, then a second round.
-    var draw: Bool { game == .draw }
+    var draw: Bool { game == .draw || game == .jokerDraw || game == .deucesDraw }
     /// Five Card Draw: your cards picked to throw away.
     var discards: Set<Int> = []
     private var drawCont: CheckedContinuation<Void, Never>?
@@ -196,8 +230,18 @@ import SwiftUI
     var humanHandText: String? {
         let hole = human.hole
         guard hole.count >= 2 else { return nil }
-        if caribbean || draw { return hole.count == 5 ? HandEval.name(of: HandEval.score5(hole)) : nil }
+        if caribbean || draw { return hole.count == 5 ? HandEval.name(of: HandEval.score5(wildDeuces(hole))) : nil }
         if board.count >= 3 { return HandEval.name(of: score(hole, board)) }
+        if hole.contains(where: \.isJoker) {
+            let n = hole.filter(\.isJoker).count
+            let rest = hole.filter { !$0.isJoker }.sorted { $0.rank > $1.rank }.map(\.rankText)
+            return (n == 1 ? "Wild joker" : "\(n) wild jokers") + (rest.isEmpty ? "" : " + " + rest.joined(separator: "-"))
+        }
+        if deuces && hole.contains(where: { $0.rank == 2 }) {
+            let n = hole.filter { $0.rank == 2 }.count
+            let rest = hole.filter { $0.rank != 2 }.sorted { $0.rank > $1.rank }.map(\.rankText)
+            return (n == 1 ? "Wild deuce" : "\(n) wild deuces") + (rest.isEmpty ? "" : " + " + rest.joined(separator: "-"))
+        }
         if omaha {
             let sorted = hole.sorted { $0.rank > $1.rank }
             let pair = Dictionary(grouping: sorted, by: \.rank).filter { $0.value.count >= 2 }.keys.max()
@@ -212,8 +256,17 @@ import SwiftUI
 
     private var deck: [Card] = []
 
+    /// Deuces wild: each 2 plays as a joker (the evaluator's wild card), keeping its suit so the hand stays distinct.
+    private func wildDeuces(_ cards: [Card]) -> [Card] {
+        deuces ? cards.map { $0.rank == 2 ? Card(rank: 0, suit: $0.suit) : $0 } : cards
+    }
+
     private func score(_ hole: [Card], _ board: [Card]) -> Int {
-        if draw { return HandEval.score5(hole) }
+        if draw { return HandEval.score5(wildDeuces(hole)) }
+        if deuces {
+            let h = wildDeuces(hole), b = wildDeuces(board)
+            return omaha ? HandEval.bestOmaha(h, b) : HandEval.best(h + b)
+        }
         return omaha ? HandEval.bestOmaha(hole, board) : HandEval.best(hole + board)
     }
     private var humanCont: CheckedContinuation<Action, Never>?
@@ -289,7 +342,7 @@ import SwiftUI
         handNumber += 1
         board = []
         winners = []
-        deck = Deck.shuffled()
+        deck = Deck.shuffled(jokers: jokerCount)
         for i in seats.indices {
             seats[i].hole = []
             seats[i].folded = !(seats[i].seated && seats[i].stack > 0)
@@ -309,13 +362,14 @@ import SwiftUI
         post(bb, Self.bigBlind, "Big blind")
         currentBet = Self.bigBlind
         lastRaise = Self.bigBlind
-        for _ in 0..<(omaha ? 4 : 2) {
+        for _ in 0..<(omaha ? 4 : pineapple ? 3 : 2) {
             for i in inHand {
                 seats[i].hole.append(deck.removeFirst())
                 sound.card()
                 await wait(0.12)
             }
         }
+        if pineapple { await pineappleDiscards() }
         await bettingRound(first: next(after: bb, where: live))
 
         for (street, count) in [("Flop", 3), ("Turn", 1), ("River", 1)] {
@@ -445,20 +499,66 @@ import SwiftUI
 
     func toggleDiscard(_ card: Card) {
         guard humanToDraw else { return }
+        if pineapple {
+            // Pineapple: exactly one card goes; tapping another swaps the choice.
+            discards = discards.contains(card.id) ? [] : [card.id]
+            return
+        }
         if discards.contains(card.id) {
             discards.remove(card.id)
         } else if discards.count < 3 {
             discards.insert(card.id)
-        } else if discards.count == 3, human.hole.first(where: { !discards.contains($0.id) && $0.id != card.id })?.rank == 14 {
-            // A fourth card only when the one you keep is an ace.
+        } else if discards.count == 3, let kept = human.hole.first(where: { !discards.contains($0.id) && $0.id != card.id }),
+                  kept.rank == 14 || kept.isJoker || isWild(kept) {
+            // A fourth card only when the one you keep is an ace (or a wild joker).
             discards.insert(card.id)
         }
     }
 
     func confirmDraw() {
-        guard let c = drawCont else { return }
+        guard let c = drawCont, !pineapple || discards.count == 1 else { return }
         drawCont = nil
         c.resume()
+    }
+
+    // MARK: Pineapple Hold'em
+
+    /// Everyone still in throws away one of her three hole cards, starting left of the button.
+    private func pineappleDiscards() async {
+        discards = []
+        var i = dealer
+        for _ in seats.indices {
+            i = (i + 1) % seats.count
+            guard !seats[i].folded, seats[i].hole.count == 3 else { continue }
+            turn = i
+            let toss: Int
+            if seats[i].isHuman {
+                discards = []
+                message = "Pineapple! Tap one card for Lavender to throw away."
+                await withCheckedContinuation { drawCont = $0 }
+                // Nothing picked (leaving the table): toss the lowest card that isn't wild.
+                let natural = seats[i].hole.filter { !$0.isJoker && !isWild($0) }
+                toss = discards.first ?? (natural.isEmpty ? seats[i].hole : natural).min { $0.rank < $1.rank }!.id
+                discards = []
+            } else {
+                await wait(0.5)
+                toss = pineappleToss(seats[i].hole)
+            }
+            seats[i].hole.removeAll { $0.id == toss }
+            seats[i].note = "Throws one away"
+            sound.card()
+        }
+        turn = nil
+        message = "Hand \(handNumber). Two cards each — let's bet!"
+    }
+
+    /// Newcomers keep whichever two of their three cards play best heads-up.
+    private func pineappleToss(_ hole: [Card]) -> Int {
+        let best = hole.max { a, b in
+            equity(hole.filter { $0.id != a.id }, [], opponents: 1, trials: 80)
+                < equity(hole.filter { $0.id != b.id }, [], opponents: 1, trials: 80)
+        }!
+        return best.id
     }
 
     // MARK: Five Card Draw
@@ -468,7 +568,7 @@ import SwiftUI
         board = []
         winners = []
         discards = []
-        deck = Deck.shuffled()
+        deck = Deck.shuffled(jokers: jokerCount)
         for i in seats.indices {
             seats[i].hole = []
             seats[i].folded = !(seats[i].seated && seats[i].stack > 0)
@@ -511,14 +611,16 @@ import SwiftUI
                 let toss: Set<Int>
                 if seats[i].isHuman {
                     discards = []
-                    message = "The draw! Tap up to three cards for Lavender to throw away (four if she keeps an ace)."
+                    message = "The draw! Tap up to three cards for Lavender to throw away (four if she keeps an ace\(jokers ? " or a joker" : deuces ? " or a wild deuce" : ""))."
                     await withCheckedContinuation { drawCont = $0 }
                     toss = discards
                     discards = []
                 } else {
                     message = "\(seats[i].name) is drawing…"
                     await wait(0.8)
-                    toss = Set(Self.drawChoice(seats[i].hole).map(\.id))
+                    // Deuces wild: the newcomers treat each 2 as a joker, then toss the real cards that match.
+                    let picked = Self.drawChoice(wildDeuces(seats[i].hole))
+                    toss = Set(picked.map { (deuces && $0.isJoker ? Card(rank: 2, suit: $0.suit) : $0).id })
                 }
                 for k in seats[i].hole.indices where toss.contains(seats[i].hole[k].id) {
                     seats[i].hole[k] = deck.removeFirst()
@@ -541,6 +643,15 @@ import SwiftUI
 
     /// Newcomers keep anything made, four to a flush or straight, or their two highest cards.
     static func drawChoice(_ hole: [Card]) -> [Card] {
+        // With wild jokers: always keep the jokers, plus anything made; otherwise keep the jokers and the best natural card.
+        if hole.contains(where: \.isJoker) {
+            let category = HandEval.score5(hole) / 759375
+            if category >= 4 { return [] }
+            let nat = hole.filter { !$0.isJoker }
+            let counts = Dictionary(grouping: nat, by: \.rank).mapValues(\.count)
+            if counts.values.contains(where: { $0 >= 2 }) { return nat.filter { counts[$0.rank] == 1 } }
+            return Array(nat.sorted { $0.rank > $1.rank }.dropFirst())
+        }
         let category = HandEval.score5(hole) / 759375
         if category >= 4 { return [] }
         let counts = Dictionary(grouping: hole, by: \.rank).mapValues(\.count)
@@ -830,7 +941,7 @@ import SwiftUI
         let trials = omaha ? trials / 2 : trials
         let n = hole.count
         let known = Set(hole.map(\.id) + board.map(\.id))
-        let rest = Deck.shuffled().filter { !known.contains($0.id) }
+        let rest = Deck.shuffled(jokers: jokerCount).filter { !known.contains($0.id) }
         var won = 0.0
         for _ in 0..<trials {
             var pool = rest.shuffled()

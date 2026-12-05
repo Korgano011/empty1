@@ -130,6 +130,10 @@ struct ShopView: View {
                 }
             }
         }
+        #if os(macOS)
+        // A Mac sheet sizes itself to its content, and a List has none — without a size the shop collapses to nothing.
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 600, idealHeight: 680)
+        #endif
     }
 
     private func rows(salon: Bool) -> some View {

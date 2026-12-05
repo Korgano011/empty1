@@ -21,7 +21,7 @@ struct NightResult {
 }
 
 @Observable final class Director {
-    enum Mode { case title, story, poker, holdem, blackjack, paigow, craps, banked, hearts, nines, pedro, pisti, big2, ninetyNine, ohHell, californiaJack, tricks, summary }
+    enum Mode { case title, story, poker, holdem, blackjack, paigow, banked, hearts, nines, pedro, pisti, big2, ninetyNine, ohHell, californiaJack, tricks, summary }
 
     var mode = Mode.title
     var place = Place.targetLot
@@ -50,7 +50,6 @@ struct NightResult {
     var table: HoldemTable?
     var blackjack: BlackjackTable?
     var paigow: PaiGowTable?
-    var craps: CrapsTable?
     /// Three card poker, let it ride or red dog.
     var banked: BankedTable?
     /// Credits left on the Princess of Poker's machine when you reached game 10; they go to the house as dollars.
@@ -306,8 +305,6 @@ struct NightResult {
         blackjack = nil
         paigow?.abandon()
         paigow = nil
-        craps?.abandon()
-        craps = nil
         banked?.abandon()
         banked = nil
         tricks?.abandon()
@@ -792,8 +789,8 @@ struct NightResult {
                 let yes = fun
                     ? (kid ? ["Cool! I love \(game.lowercased())!", "\(game)? Awesome!", "Sure, I'll play!"]
                            : ["Sure, why not!", "\(game)? Count me in!", "I haven't played \(game.lowercased()) in years!", "Deal me in!"])
-                    : (kid ? ["Cool! Can I really play?", "\(tonightGame == .blackjack || tonightGame == .craps || tonightGame == .redDog ? tonightGame.name : "Poker")? Awesome!", "Sure, I'll play!"]
-                           : ["Sure, why not!", "\(tonightGame == .blackjack || tonightGame == .craps || tonightGame == .redDog ? tonightGame.name : "A poker game")? Count me in!", "I'm feeling lucky today!", "Deal me in!"])
+                    : (kid ? ["Cool! Can I really play?", "\(tonightGame == .blackjack || tonightGame == .redDog ? tonightGame.name : "Poker")? Awesome!", "Sure, I'll play!"]
+                           : ["Sure, why not!", "\(tonightGame == .blackjack || tonightGame == .redDog ? tonightGame.name : "A poker game")? Count me in!", "I'm feeling lucky today!", "Deal me in!"])
                 try await talk(p, yes.randomElement()!, voice(for: p))
                 ship.doorOpen = true
                 sound.clunk()
@@ -1492,7 +1489,7 @@ struct NightResult {
         caption = ""
         try await talk(princess, tonightGame.isForFun
                        ? "Now, to the card room, girls! \(save.night == 1 ? "Tonight" : "This \(session.name)")'s game is \(tonightGame.name.lowercased()) — just for fun, no money on the table."
-                       : "Now, to the \(tonightGame == .blackjack || tonightGame == .redDog ? "card" : tonightGame == .craps ? "dice" : "poker") room, girls! This \(session.name)'s game is \(tonightGame.name). Every buy-in is fifty dollars.", .princess)
+                       : "Now, to the \(tonightGame == .blackjack || tonightGame == .redDog ? "card" : "poker") room, girls! This \(session.name)'s game is \(tonightGame.name). Every buy-in is fifty dollars.", .princess)
         if rescuing && newcomers.count == 3 {
             try await talk(princess, "Three of you and Lavender make four. I'll sit this one out and watch.", .princess)
         }
@@ -1539,10 +1536,6 @@ struct NightResult {
         }
         if tonightGame == .paigow {
             startPaiGow(newcomers)
-            return
-        }
-        if tonightGame == .craps {
-            startCraps(newcomers)
             return
         }
         if [.threeCard, .letItRide, .redDog, .mississippiStud, .crazy4].contains(tonightGame) {
@@ -1851,27 +1844,6 @@ struct NightResult {
         paigow = t
         clearScene()
         mode = .paigow
-        tableTask = Task { await t.run() }
-    }
-
-    /// Craps: the Princess banks; you and the newcomers bet the pass line and take turns with the dice.
-    private func startCraps(_ newcomers: [Person]) {
-        var players = [CrapsTable.Player(id: 0, name: "Lavender", wasName: "Larry", skin: you.skin, look: you.girl, isHuman: true)]
-        for (i, p) in newcomers.enumerated() {
-            players.append(CrapsTable.Player(id: i + 1, name: p.name, wasName: p.wasName, skin: p.skin, look: p.girl, isKid: p.isKid,
-                                             aggression: Double.random(in: 0.2...0.85)))
-        }
-        players.append(CrapsTable.Player(id: players.count, name: "Princess", wasName: "Princess", skin: princess.skin, look: princess.girl,
-                                         isPrincess: true, aggression: 0.55))
-        let t = CrapsTable(players: players, sound: sound, pace: save.has(.shuffler) ? 1.6 : 1)
-        t.onFinished = { [weak self] in
-            guard let self, let t = self.craps else { return }
-            self.craps = nil
-            self.finishMoneyGame(departures: t.departures, yourWinnings: t.yourWinnings, princessWinnings: t.princessWinnings, yourStack: t.human.stack)
-        }
-        craps = t
-        clearScene()
-        mode = .craps
         tableTask = Task { await t.run() }
     }
 
