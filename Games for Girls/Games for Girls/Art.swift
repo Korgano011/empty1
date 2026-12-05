@@ -2,7 +2,13 @@ import SwiftUI
 
 // MARK: - People
 
-enum BoyHair: Int, Codable { case short, buzz, curly, spiky }
+enum BoyHair: Int, Codable {
+    case short, buzz, curly
+    /// Older saves may hold the removed spiky style (raw value 3); load anything unknown as short hair.
+    init(from decoder: Decoder) throws {
+        self = BoyHair(rawValue: try decoder.singleValueContainer().decode(Int.self)) ?? .short
+    }
+}
 enum GirlHair: Int, Codable { case long, ponytail, pigtails, bob }
 enum Mood { case happy, sad, angry, surprised, tired, neutral, laughing }
 enum Arms { case down, up, wave, point, mop, fight, carry, strapped, hands, breakMop, snicker }
@@ -39,7 +45,7 @@ enum Palette {
 enum Cast {
     static let elmer = Look(skin: Palette.skins[0], hair: Palette.hairs[0], shirt: [0.2, 0.45, 0.85], pants: [0.25, 0.25, 0.5], dress: [1, 0.45, 0.7], boyHair: .short, girlHair: .long)
     static let chris = Look(skin: Palette.skins[2], hair: Palette.hairs[2], shirt: [0.85, 0.2, 0.2], pants: [0.3, 0.3, 0.3], dress: [0.75, 0.5, 0.95], boyHair: .curly, girlHair: .pigtails)
-    static let danny = Look(skin: Palette.skins[4], hair: Palette.hairs[3], shirt: [0.2, 0.65, 0.35], pants: [0.35, 0.28, 0.2], dress: [0.4, 0.85, 0.75], boyHair: .spiky, girlHair: .ponytail)
+    static let danny = Look(skin: Palette.skins[4], hair: Palette.hairs[3], shirt: [0.2, 0.65, 0.35], pants: [0.35, 0.28, 0.2], dress: [0.4, 0.85, 0.75], boyHair: .buzz, girlHair: .ponytail)
     static let kids = [elmer, chris, danny]
     static let boss = Look(skin: [0.95, 0.75, 0.62], hair: [0.3, 0.3, 0.3], shirt: [0.55, 0.55, 0.6], pants: [0.15, 0.15, 0.2], dress: [0, 0, 0], kid: false, bald: true)
     static let repo1 = Look(skin: Palette.skins[1], hair: Palette.hairs[2], shirt: [0.95, 0.5, 0.1], pants: [0.2, 0.25, 0.4], dress: [0, 0, 0], boyHair: .buzz, kid: false, cap: [0.15, 0.15, 0.15])

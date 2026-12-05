@@ -201,17 +201,6 @@ private func guyHair(_ ctx: GraphicsContext, _ c: CGPoint, _ r: Double, _ l: Loo
             let a = Double.pi * (1.0 + Double(i) / 6)
             ctx.fill(circle(CGPoint(x: c.x + cos(a) * r * 0.85, y: c.y + sin(a) * r * 0.85), r * 0.3), with: .color(hair))
         }
-    case .spiky:
-        var p = Path()
-        p.addArc(center: c, radius: r * 1.04, startAngle: .degrees(185), endAngle: .degrees(355), clockwise: false)
-        p.addQuadCurve(to: CGPoint(x: c.x - r * 1.0, y: c.y - r * 0.05), control: CGPoint(x: c.x, y: c.y - r * 0.55))
-        for k in 0..<5 {
-            let x = c.x - r * 0.7 + Double(k) * r * 0.35
-            p.move(to: CGPoint(x: x - r * 0.17, y: c.y - r * 0.85))
-            p.addLine(to: CGPoint(x: x, y: c.y - r * 1.4))
-            p.addLine(to: CGPoint(x: x + r * 0.17, y: c.y - r * 0.85))
-        }
-        ctx.fill(p, with: .color(hair))
     }
 }
 

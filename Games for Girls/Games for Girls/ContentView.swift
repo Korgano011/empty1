@@ -21,6 +21,8 @@ struct ContentView: View {
                 case .results: ResultsView(model: model)
                 case .shopping: ShoppingView(model: model)
                 case .chooseStyles: ChooseStylesView(model: model)
+                case .tournamentLobby: TournamentLobbyView(model: model)
+                case .tournament: TournamentPlayView(model: model)
                 }
             }
             Button {
@@ -95,7 +97,7 @@ struct ContentView: View {
             model.game = k
             model.phase = .playing
         } else if d.object(forKey: "debugShot") != nil {
-            let all = Story.prologue() + Story.afterFirstGame()
+            let all = Story.prologue() + Story.shipArrives(winner: 0) + Story.afterFirstGame(winner: 0, news: [], parkClosed: false)
             model.play(Array(all.dropFirst(d.integer(forKey: "debugShot")))) { model.phase = .title }
         } else if d.object(forKey: "debugBoard") != nil {
             let ps = [Passenger.random(), Passenger.random(), Passenger.random()]
@@ -134,17 +136,17 @@ struct TitleView: View {
                         .frame(width: 70, height: 110)
                     }
                 }
-                Text("Elmer, Chris and Danny lost their arcade jobs… then a pink cruise ship pulled up.")
+                Text("Elmer, Chris and Danny got sent home from the amusement park… then a mystery app appeared on their iPads.")
                     .multilineTextAlignment(.center).foregroundStyle(.secondary).padding(.horizontal)
 
-                if model.hasSave && model.firstDayDone {
+                if model.canContinue {
                     Button { model.continueGame() } label: {
                         Label("Continue – Day \(model.day)", systemImage: "play.fill").frame(maxWidth: 280)
                     }
                     .buttonStyle(.borderedProminent).tint(Palette.pink).controlSize(.large)
                 }
                 Button { model.newGame() } label: {
-                    Label(model.hasSave && model.firstDayDone ? "Start Over" : "New Game", systemImage: "sparkles").frame(maxWidth: 280)
+                    Label(model.canContinue ? "Start Over" : "New Game", systemImage: "sparkles").frame(maxWidth: 280)
                 }
                 .buttonStyle(.borderedProminent).tint(Palette.green).controlSize(.large)
 
@@ -181,24 +183,11 @@ struct GamePickerView: View {
                 } else {
                     Text("Ellie, Christina and Deirdre play in the game lounge.").foregroundStyle(.secondary)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                    ForEach(GameKind.allCases) { g in
-                        Button { Sound.shared.play(.click); model.choose(g) } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Image(systemName: g.icon).font(.title).foregroundStyle(Palette.pink)
-                                Text(g.title).font(.headline)
-                                Text(g.blurb).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(.background))
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.pink.opacity(0.4)))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal)
+                section("Money makers", systemImage: "dollarsign.circle.fill",
+                        note: "Hold'em games – passengers buy in for $50, and whatever they lose is profit.",
+                        games: GameKind.allCases.filter(\.isMoneyMaker))
+                section("Games", systemImage: "gamecontroller.fill", note: nil,
+                        games: GameKind.allCases.filter { !$0.isMoneyMaker })
                 if model.firstDayDone {
                     ExcursionButton(model: model).padding(.top, 6)
                     StyleButton(model: model)
@@ -215,6 +204,31 @@ struct GamePickerView: View {
                 Button("Save & Quit to Title") { model.quitToTitle() }.font(.footnote).padding(.bottom)
             }
         }
+    }
+
+    private func section(_ title: String, systemImage: String, note: String?, games: [GameKind]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: systemImage).font(.title3.bold()).foregroundStyle(Palette.pink)
+            if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                ForEach(games) { g in
+                    Button { Sound.shared.play(.click); model.choose(g) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Image(systemName: g.icon).font(.title).foregroundStyle(Palette.pink)
+                            Text(g.title).font(.headline)
+                            Text(g.blurb).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(.background))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.pink.opacity(0.4)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal)
     }
 }
 
@@ -501,11 +515,20 @@ struct InviteView: View {
 struct GameHost: View {
     let model: AppModel
     @State private var seats: [Seat] = []
+    /// The money makers' poker table.
+    @State private var poker: PokerTable?
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button { model.finish(GameOutcome(winner: seats.dropFirst().first?.name ?? "", humanWon: false)) } label: {
+                Button {
+                    if let poker {
+                        poker.stop()
+                        finishPoker(poker)
+                    } else {
+                        model.finish(GameOutcome(winner: seats.dropFirst().first?.name ?? "", humanWon: false))
+                    }
+                } label: {
                     Label("Quit", systemImage: "xmark")
                 }
                 .buttonStyle(.bordered)
@@ -514,7 +537,10 @@ struct GameHost: View {
                 Spacer()
             }
             .padding(.horizontal).padding(.top, 6).padding(.trailing, 50)
-            if !seats.isEmpty {
+            if let poker {
+                PokerCruiseView(table: poker)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !seats.isEmpty {
                 Group {
                     switch model.game {
                     case .backgammon: BackgammonView(seats: seats, acey: false, onFinish: model.finish)
@@ -522,20 +548,37 @@ struct GameHost: View {
                     case .othello: OthelloView(seats: seats, onFinish: model.finish)
                     case .callIt: CallItView(seats: seats, onFinish: model.finish)
                     case .obsession: ObsessionView(seats: seats, onFinish: model.finish)
-                    case .starTrek: StarTrekView(seats: seats, onFinish: model.finish)
+                    case .crossBridge: CrossBridgeView(seats: seats, onFinish: model.finish)
                     case .connect4: Connect4View(seats: seats, onFinish: model.finish)
                     case .alleyCat: AlleyCatView(seats: seats, onFinish: model.finish)
                     case .rummy500: Rummy500View(seats: seats, onFinish: model.finish)
                     case .ninetyNine: NinetyNineView(seats: seats, onFinish: model.finish)
                     case .crazyEights: CrazyEightsView(seats: seats, onFinish: model.finish)
+                    case .veryCrazyEights: VeryCrazyEightsView(seats: seats, onFinish: model.finish)
+                    case .nines: NinesView(seats: seats, onFinish: model.finish)
+                    case .agram: AgramView(seats: seats, onFinish: model.finish)
                     case .imOut: ImOutView(seats: seats, onFinish: model.finish)
-                    case nil: EmptyView()
+                    default: EmptyView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { seats = model.seats() }
+        .onAppear {
+            seats = model.seats()
+            if poker == nil, let v = model.game?.poker {
+                let t = PokerCruiseView.makeTable(v, seats: seats, guests: Set(model.passengers.map(\.girlName)))
+                t.onFinished = { [weak t] in if let t { finishPoker(t) } }
+                poker = t
+            }
+        }
+    }
+
+    /// Whoever has the most chips wins; the passengers' losses go to the ship.
+    private func finishPoker(_ t: PokerTable) {
+        let best = t.players.max { ($0.cashedOut ?? $0.stack) < ($1.cashedOut ?? $1.stack) }
+        let humanWon = best?.isHuman == true || (t.human.cashedOut ?? t.human.stack) >= (best.map { $0.cashedOut ?? $0.stack } ?? 0)
+        model.finishPoker(GameOutcome(winner: best?.name ?? "", humanWon: humanWon), net: t.houseNet)
     }
 }
 
@@ -628,6 +671,10 @@ struct ResultsView: View {
 
                 if model.firstDayDone {
                     Text("This cruise earned $\(model.lastCruiseEarned)\(o?.humanWon == true ? " (incl. $\(model.winBonus) winner's bonus)" : "")")
+                    if let net = model.lastPokerNet {
+                        Text(net >= 0 ? "The passengers lost $\(net) at the poker table – that's profit!" : "The passengers won $\(-net) at the poker table.")
+                            .font(.subheadline).foregroundStyle(net >= 0 ? Palette.green : .red)
+                    }
                     Text("Today $\(model.earnedToday) • Bank $\(model.cash)").foregroundStyle(.secondary)
                     Button { model.afterResults() } label: { Label("Another Cruise", systemImage: "ferry").frame(maxWidth: 260) }
                         .buttonStyle(.borderedProminent).tint(Palette.pink).controlSize(.large)

@@ -23,7 +23,7 @@ struct Passenger: Codable, Identifiable, Equatable {
         let look = Look(skin: Palette.skins.randomElement()!, hair: Palette.hairs.randomElement()!,
                         shirt: Palette.shirts.randomElement()!, pants: [[0.25, 0.25, 0.5], [0.3, 0.3, 0.3], [0.35, 0.28, 0.2], [0.15, 0.3, 0.55]].randomElement()!,
                         dress: Palette.dresses.randomElement()!,
-                        boyHair: [BoyHair.short, .buzz, .curly, .spiky].randomElement()!,
+                        boyHair: [BoyHair.short, .buzz, .curly].randomElement()!,
                         girlHair: [GirlHair.long, .ponytail, .pigtails, .bob].randomElement()!,
                         kid: Bool.random())
         return Passenger(boyName: n.0, girlName: n.1, look: look)
@@ -86,7 +86,22 @@ enum SceneKind {
     case momGifts(String?)
     // morning bank trip after a cruise night
     case bankDrive(Int)           // 0 Mom drives the girls to the bank, 1 drives them back to the pier
-    case bankLobby(Int)           // inside Boardwalk Bank; 0–2 = that girl at the teller window, else everyone waits
+    case bankLobby(Int)           // inside Boardwalk Bank; 0–2 = that girl at the teller window, 3 = all three at the window together, else everyone waits
+    // the Funland Amusement Park opening and the poker tournaments
+    case parkGate(Int)            // 0 Mom's car arrives, 1 drop-off, 2 Mom drives off and Mr. Grubb comes out
+    case parkWork(Int)            // 0 Grubb assigns maintenance, 1 sweeping, 2 an hour later – clipboard, 3 the complaint, 4 "punch out"
+    case timeClock
+    case walkHome
+    case iPads(kid: Int, stage: Int)   // the boys on the couch: 0 discover the app, 2 that boy cheers, 3 that boy is disappointed
+    case appScreen                // the app's home screen: the tournaments and the prizes
+    case backyardShip(Int)        // 0 the ship lands, 1 the Woman at the gangway, 2 the boys board, 3 the girls come down
+    case momEvening(Int)          // Mom home with the boys at night: 0 she walks in, 1 the boys explain, 2 she's pleased
+    case boysMorning(Int)         // morning at home with the boys (day number)
+    case grubbPhone(Int)          // Mr. Grubb on the phone in his office: 0 calling, 1 furious
+    case phoneRing(girl: Double, ship: Bool)
+    case parkRepo(Int)            // 0 repo truck at the gate, 1 the argument, 2 rides hauled away, 3 empty park
+    case parkForeclosed
+    case tvNews(girl: Double, ship: Bool)
 }
 
 struct Shot {
@@ -100,74 +115,61 @@ struct Shot {
 }
 
 enum Story {
+    // MARK: the opening – Funland Amusement Park, the walk home, and the Games for Girls app
+
     static func prologue() -> [Shot] {
         [
-            Shot(scene: .momCarArrive, text: "Saturday morning. Mom drives Elmer, Chris and Danny to their jobs at the Fun Zone Arcade on the boardwalk.", sfx: .truck, anim: 3),
-            Shot(scene: .momCarDropoff, speaker: "Mom", text: "Have a good day at work, boys! I'll pick you up tonight.", voice: .mom),
-            Shot(scene: .bossAtCar(.angry), text: "Before Mom can pull away, the boss, Mr. Grubb, stomps over to her car.", sfx: .click),
-            Shot(scene: .bossAtCar(.angry), speaker: "Mr. Grubb", text: "No arcade duty for you three today. You're on maintenance! Take the maintenance zambonis and scrub every floor in this arcade!", voice: .boss),
-            Shot(scene: .bossAtCar(.sad), speaker: "Elmer", text: "But Mr. Grubb, we're supposed to be working the prize counter today.", voice: .boy),
-            Shot(scene: .bossAtCar(.angry), speaker: "Mr. Grubb", text: "Maintenance! And when you're done with that, there's more maintenance.", voice: .boss),
-            Shot(scene: .momMad(0), text: "Mom's door flies open and she gets out of the car.", sfx: .crash),
-            Shot(scene: .momMad(0), speaker: "Mom", text: "Excuse me? You hired my boys to work in the arcade, not to drive your zambonis around all day!", voice: .mom),
-            Shot(scene: .momMad(1), speaker: "Mr. Grubb", text: "My arcade, my rules, lady. If they don't like it, they can find another job.", voice: .boss),
-            Shot(scene: .momMad(0), speaker: "Mom", text: "Don't you lady me! You treat my kids right, or you'll be hearing from me!", voice: .mom),
-            Shot(scene: .momMad(1), speaker: "Mr. Grubb", text: "Yeah, yeah. Inside, you three. The zambonis are by the back door.", voice: .boss),
-            Shot(scene: .momDrivesOff, text: "Mom gets back in her car and drives off, still fuming.", sfx: .truck, anim: 3),
-            Shot(scene: .zamboniWork(0), text: "Inside, the boys climb onto three maintenance zambonis and start scrubbing the arcade floors.", sfx: .mop, anim: 4),
-            Shot(scene: .zamboniWork(0), speaker: "Chris", text: "Vroom! At least we get to drive something.", voice: .boy, sfx: .mop),
-            Shot(scene: .zamboniLunch, text: "Halfway through the job, the noon whistle blows. The boys park their zambonis and open their lunch boxes.", sfx: .horn),
-            Shot(scene: .zamboniLunch, speaker: "Danny", text: "Lunch time! I'm starving.", voice: .boy),
-            Shot(scene: .lunchVisit(0), text: "While they eat, a woman in a sparkling pink dress walks into the arcade and comes right over to the boys.", sfx: .sparkle, anim: 3),
-            Shot(scene: .lunchVisit(1), speaker: "The Woman", text: "Hello boys! I have a cruise ship docked at the end of the pier, and I'm looking for a crew.", voice: .hostess),
-            Shot(scene: .lunchVisit(1), speaker: "The Woman", text: "Here's my offer. You'd invite passengers aboard every day, play board games, card games and dice games with them, and keep a share of the profits.", voice: .hostess),
-            Shot(scene: .lunchVisit(1), speaker: "Elmer", text: "Playing games all day? That beats driving zambonis for Mr. Grubb!", voice: .boy),
-            Shot(scene: .lunchVisit(1), speaker: "Chris", text: "What's the ship called?", voice: .boy),
-            Shot(scene: .lunchVisit(1), speaker: "The Woman", text: "You'll see when you get there. Whenever you're ready, just come to the end of the pier.", voice: .hostess),
-            Shot(scene: .lunchVisit(1), speaker: "The Woman", text: "Don't answer me now. Think about it, boys.", voice: .hostess),
-            Shot(scene: .lunchVisit(2), text: "Before she goes, she gives each of them a kiss on the cheek.", sfx: .sparkle, anim: 6),
-            Shot(scene: .lunchVisit(3), speaker: "Danny", text: "She kissed me!", voice: .boy, anim: 3),
-            Shot(scene: .lunchBoss, text: "Mr. Grubb storms in and sees the boys on their lunch. His face twists into a furious scowl.", sfx: .crash),
-            Shot(scene: .lunchBoss, speaker: "Mr. Grubb", text: "What is this?! Why are my zambonis just sitting there?!", voice: .boss),
-            Shot(scene: .lunchBoss, speaker: "Elmer", text: "We don't work during our lunch.", voice: .boy),
-            Shot(scene: .lunchBoss, speaker: "Chris", text: "Everyone else is on lunch, too!", voice: .boy),
-            Shot(scene: .bossTantrum(0), text: "Mr. Grubb's face turns as red as a tomato. Steam shoots out of his ears, and he jumps up and down, stomping his feet!", sfx: .crash, anim: 3),
-            Shot(scene: .bossTantrum(1), speaker: "Mr. Grubb", text: "Lunch is over when I say it's over! Get back on those zambonis, NOW!", voice: .boss),
-            Shot(scene: .bossTantrum(2), speaker: "Danny", text: "Uh-oh. I think we really made him mad.", voice: .boy),
-            Shot(scene: .repoArrive, text: "Just then, a big truck backs up to the arcade door.", sfx: .truck),
-            Shot(scene: .repoAskKidsOut, speaker: "Repo Man", text: "Okay kids, we need you to exit the building, please.", voice: .repo),
-            Shot(scene: .repoAskGrubb(0), speaker: "Repo Man", text: "Are you Mr. Grubb?", voice: .repo),
-            Shot(scene: .repoAskGrubb(1), speaker: "Mr. Grubb", text: "Yeah, I'm Mr. Grubb. Who wants to know?", voice: .boss),
-            Shot(scene: .repoAskGrubb(0), speaker: "Repo Man", text: "These zambonis are up for repossession, and so are your games.", voice: .repo),
-            Shot(scene: .repoArgue(.angry), text: "Mr. Grubb's face turns bright red.", sfx: .crash),
-            Shot(scene: .repoArgue(.angry), speaker: "Repo Man", text: "Sir, you need to calm down.", voice: .repo),
-            Shot(scene: .repoFight, text: "But Mr. Grubb starts fighting them!", sfx: .crash),
-            Shot(scene: .repoFight, speaker: "Repo Man", text: "Sir, you need to back off, or we are calling the police.", voice: .repo, sfx: .crash),
-            Shot(scene: .repoZambonis, text: "The repo men drive the three zambonis right up the ramp into the truck…", sfx: .truck, anim: 4),
-            Shot(scene: .repoLoading(2), text: "The repo men roll the games out one by one…", sfx: .truck),
-            Shot(scene: .repoLoading(6), text: "…until the arcade is empty.", sfx: .truck),
-            Shot(scene: .powerCut(0), text: "As the repo truck pulls away, a power company truck pulls up.", sfx: .truck, anim: 3),
-            Shot(scene: .powerCut(1), speaker: "Power Company Man", text: "Mr. Grubb? Power company. Your electric bill hasn't been paid in months, so we're turning off your lights.", voice: .bank),
-            Shot(scene: .powerCut(1), speaker: "Mr. Grubb", text: "No, no, no! Not my lights too!", voice: .boss),
-            Shot(scene: .powerCut(2), text: "CLUNK! He pulls the switch, and the Fun Zone Arcade goes dark.", sfx: .click),
-            Shot(scene: .foreclosure, speaker: "Bank Representative", text: "Mr. Grubb, we're from the bank. This arcade is now in foreclosure. We're locking the doors.", voice: .bank),
-            Shot(scene: .foreclosure, speaker: "Bank Representative", text: "You kids need to go home.", voice: .bank),
-            Shot(scene: .trikeRepo(0), speaker: "Repo Man", text: "And one more thing – we're here for the trike, too.", voice: .repo, sfx: .truck),
-            Shot(scene: .trikeRepo(1), speaker: "Mr. Grubb", text: "Hey! Come back with my trike!", voice: .boss, anim: 3),
-            Shot(scene: .trikeRepo(2), text: "Mr. Grubb runs after it down the boardwalk, huffing and puffing…", anim: 3),
-            Shot(scene: .trikeLaugh(0), text: "The boys burst out laughing! They laugh so hard they have to hold their stomachs.", anim: 3),
-            Shot(scene: .trikeLaugh(0), speaker: "Danny", text: "Did you see him chasing that truck?!", voice: .boy),
-            Shot(scene: .trikeLaugh(0), speaker: "Elmer", text: "His little legs were going a mile a minute!", voice: .boy),
-            Shot(scene: .trikeLaugh(1), text: "A few minutes later, Mr. Grubb comes trudging back up the boardwalk – sweaty, out of breath, and with no trike.", anim: 4),
-            Shot(scene: .trikeLaugh(1), speaker: "Mr. Grubb", text: "Laugh it up, you little brats! They took my trike! Now how am I supposed to get home?!", voice: .boss),
-            Shot(scene: .trikeLaugh(2), speaker: "Chris", text: "Well if you don't pay your bills, this is what happens to your ass.", voice: .boy),
-            Shot(scene: .trikeLaugh(3), text: "Mr. Grubb's face goes red as a beet. He stomps off down the boardwalk on foot – and he never comes back.", sfx: .crash, anim: 3),
-            Shot(scene: .kidsOutOfWork, speaker: "Danny", text: "Well… I guess we're out of work now.", voice: .boy),
-            Shot(scene: .kidsOutOfWork, speaker: "Elmer", text: "What about that lady's offer? She said her ship is at the end of the pier!", voice: .boy),
-            Shot(scene: .pierWalk, text: "The three boys walk all the way out to the end of the pier.", anim: 5),
-            Shot(scene: .pierEnd(0), text: "A pink cruise ship is docked there, and the woman is waiting at the gangway.", sfx: .horn, anim: 2),
-            Shot(scene: .pierEnd(0), speaker: "The Woman", text: "Hello again, boys! I knew you'd come. Come aboard!", voice: .hostess),
-            Shot(scene: .pierEnd(1), text: "The boys walk up the gangway and board the ship.", anim: 4),
+            Shot(scene: .parkGate(0), text: "Saturday morning. Mom drives Elmer, Chris and Danny to their summer jobs at Funland Amusement Park.", sfx: .truck, anim: 3),
+            Shot(scene: .parkGate(1), speaker: "Mom", text: "Have a good day at work, boys! I'll pick you up tonight.", voice: .mom),
+            Shot(scene: .parkGate(2), text: "Mom waves goodbye and drives off. Before the boys reach the gate, the manager, Mr. Grubb, stomps over.", sfx: .truck, anim: 3),
+            Shot(scene: .parkWork(0), speaker: "Mr. Grubb", text: "You three – maintenance! Sweep the midway, empty every trash can and scrub the bumper cars. Move it!", voice: .boss),
+            Shot(scene: .parkWork(0), speaker: "Elmer", text: "Maintenance again?", voice: .boy),
+            Shot(scene: .parkWork(1), text: "The boys grab their brooms and start sweeping around the rides.", sfx: .mop, anim: 4),
+            Shot(scene: .parkWork(1), speaker: "Danny", text: "Everybody else gets to run the rides…", voice: .boy, sfx: .mop),
+            Shot(scene: .parkWork(2), text: "After their first hour, Mr. Grubb comes by with his clipboard. He does not look happy.", sfx: .click, anim: 3),
+            Shot(scene: .parkWork(2), speaker: "Mr. Grubb", text: "What is this? The trash cans are overflowing, the midway is still sticky, and I've seen snails sweep faster! This is poor performance, boys!", voice: .boss),
+            Shot(scene: .parkWork(3), speaker: "Chris", text: "Why are we always on maintenance? We never get to do anything else!", voice: .boy),
+            Shot(scene: .parkWork(4), speaker: "Mr. Grubb", text: "With this kind of an attitude, punch out and come back tomorrow. You're finished for the day.", voice: .boss, sfx: .crash),
+            Shot(scene: .timeClock, text: "The boys trudge to the time clock and punch out.", sfx: .click),
+            Shot(scene: .timeClock, speaker: "Danny", text: "Great. Now what do we do all day?", voice: .boy),
+            Shot(scene: .walkHome, text: "They walk all the way home.", anim: 5),
+            Shot(scene: .iPads(kid: -1, stage: 0), text: "At home, the boys flop onto the couch with their iPads. A new app has appeared on all three screens: Games for Girls.", sfx: .sparkle, anim: 3),
+            Shot(scene: .iPads(kid: -1, stage: 0), speaker: "Elmer", text: "Games for Girls? Where did that come from?", voice: .boy),
+            Shot(scene: .appScreen, speaker: "Games for Girls", text: "Welcome to Games for Girls! Play in our four-player poker tournaments: Texas Hold'em, Omaha, Pineapple Hold'em or Five Card Draw.", voice: .hostess, sfx: .sparkle),
+            Shot(scene: .appScreen, speaker: "Games for Girls", text: "Fourth place wins a fifty dollar consolation prize. Third place wins one hundred dollars. Second place wins two hundred fifty dollars. And first place wins… the Mystery Prize!", voice: .hostess),
+            Shot(scene: .appScreen, speaker: "Games for Girls", text: "All prize money goes straight into your mother's bank account.", voice: .hostess),
+            Shot(scene: .iPads(kid: -1, stage: 0), speaker: "Chris", text: "A mystery prize? What do you think it is?", voice: .boy),
+            Shot(scene: .iPads(kid: -1, stage: 0), speaker: "Danny", text: "Only one way to find out. We each play a tournament today!", voice: .boy),
+        ]
+    }
+
+    static func ordinal(_ n: Int) -> String { ["", "first", "second", "third", "fourth"][min(4, max(1, n))] }
+
+    /// A boy's tournament result on his iPad.
+    static func tournamentResult(kid: Int, _ r: TournamentResult, momBank: Int) -> [Shot] {
+        let boy = boyNames[kid]
+        if r.place == 1 {
+            return [
+                Shot(scene: .iPads(kid: kid, stage: 2), speaker: "Games for Girls", text: "Congratulations, \(boy)! You took first place in \(r.game.name) – and you've won the Mystery Prize!", voice: .hostess, sfx: .win),
+                Shot(scene: .iPads(kid: kid, stage: 2), speaker: boy, text: "I won! I won! So what's the mystery prize?", voice: .boy),
+            ]
+        }
+        let lines = [2: "So close to the mystery prize!", 3: "Third place – not bad!", 4: "Well, at least I got the consolation prize."]
+        return [
+            Shot(scene: .iPads(kid: kid, stage: r.place <= 3 ? 2 : 3), speaker: "Games for Girls", text: "\(boy), you finished in \(ordinal(r.place)) place in \(r.game.name) and won \(r.prizeText)!", voice: .hostess, sfx: .coin),
+            Shot(scene: .iPads(kid: kid, stage: r.place <= 3 ? 2 : 3), speaker: boy, text: lines[r.place] ?? "", voice: .boy),
+            Shot(scene: .iPads(kid: kid, stage: r.place <= 3 ? 2 : 3), text: "The $\(r.prize) goes straight into Mom's bank account. Games for Girls has paid her $\(momBank) so far.", sfx: .coin),
+        ]
+    }
+
+    /// First prize: the Games for Girls cruise ship parks in the back yard, and the original story carries on aboard.
+    static func shipArrives(winner: Int) -> [Shot] {
+        let boy = boyNames[winner]
+        return [
+            Shot(scene: .backyardShip(0), text: "Suddenly a ship's horn blasts outside! The boys run to the back window… and a pink cruise ship floats down out of the sky and parks right in their back yard!", sfx: .horn, anim: 5),
+            Shot(scene: .backyardShip(1), speaker: "Elmer, Chris and Danny", text: "The mystery prize is a cruise ship?!", voice: .boy),
+            Shot(scene: .backyardShip(1), speaker: "The Woman", text: "Congratulations, \(boy)! I run Games for Girls, and this ship is your mystery prize. All three of you – come aboard!", voice: .hostess, sfx: .sparkle),
+            Shot(scene: .backyardShip(2), text: "The boys run across the lawn and up the gangway.", anim: 4),
             Shot(scene: .shipWelcome, speaker: "The Woman", text: "Welcome to Games for Girls.", voice: .hostess, sfx: .sparkle),
             Shot(scene: .notGirls, speaker: "Elmer, Chris and Danny", text: "But we are not girls.", voice: .boy),
             Shot(scene: .notGirls, speaker: "The Woman", text: "Oh, that's easy to fix. Follow me to the secret room.", voice: .hostess),
@@ -181,25 +183,135 @@ enum Story {
         ]
     }
 
-    static func afterFirstGame() -> [Shot] {
-        [
+    /// The end of a tournament day with no mystery prize yet: Mom gets home.
+    static func tournamentEvening(day: Int, results: [TournamentResult], momBank: Int) -> [Shot] {
+        var s: [Shot] = []
+        if day == 1 {
+            s += [
+                Shot(scene: .momEvening(0), text: "That evening, Mom gets home from work.", sfx: .click),
+                Shot(scene: .momEvening(0), speaker: "Mom", text: "Boys! I went to pick you up at Funland, and Mr. Grubb said he sent you home hours ago. What happened?", voice: .mom),
+                Shot(scene: .momEvening(1), speaker: "Elmer", text: "He put us on maintenance again. Then he said we had an attitude and told us to punch out.", voice: .boy),
+                Shot(scene: .momEvening(1), speaker: "Chris", text: "So we walked home, and we found this Games for Girls app. We've been playing poker tournaments!", voice: .boy),
+            ]
+        } else {
+            s.append(Shot(scene: .momEvening(0), speaker: "Mom", text: "I'm home, boys! How did the tournaments go today?", voice: .mom, sfx: .click))
+        }
+        for (i, r) in results.enumerated() {
+            s.append(Shot(scene: .momEvening(1), text: "\(boyNames[i]) took \(ordinal(r.place)) place in \(r.game.name) and won \(r.prizeText).", sfx: .coin))
+        }
+        let today = results.reduce(0) { $0 + $1.prize }
+        s += [
+            Shot(scene: .momEvening(2), speaker: "Mom", text: "The bank sent me a message – $\(today) from Games for Girls landed in my account today! That makes $\(momBank) so far. Thank you, boys!", voice: .mom, sfx: .coin),
+            Shot(scene: .momEvening(2), speaker: "Danny", text: "Nobody won the mystery prize yet. We'll try again tomorrow!", voice: .boy),
+            Shot(scene: .momEvening(2), speaker: "Mom", text: "Off to bed, all of you. Goodnight!", voice: .mom),
+        ]
+        return s
+    }
+
+    /// A tournament day's morning, before the ship. On day 2, Mr. Grubb calls – and nobody calls him back.
+    static func tournamentMorning(day: Int, grubbCalls: Bool) -> [Shot] {
+        var s = [Shot(scene: .boysMorning(day), speaker: "Mom", text: "Good morning, boys! I'm off to work. Good luck with your tournaments!", voice: .mom)]
+        if grubbCalls {
+            s.insert(Shot(scene: .boysMorning(day), speaker: "Mom", text: "Good morning, boys! Aren't you going in to the park today?", voice: .mom), at: 0)
+            s.insert(Shot(scene: .boysMorning(day), speaker: "Danny", text: "Mr. Grubb can wait. We've got a mystery prize to win!", voice: .boy), at: 1)
+            s += Self.grubbCalls(girls: false, onShip: false)
+        }
+        return s
+    }
+
+    /// Day 2: Mr. Grubb tries to call the kids in to work. They won't return his calls.
+    static func grubbCalls(girls: Bool, onShip: Bool) -> [Shot] {
+        let g = girls ? 1.0 : 0
+        return [
+            Shot(scene: .grubbPhone(0), text: "Over at Funland Amusement Park, Mr. Grubb picks up the phone.", sfx: .click),
+            Shot(scene: .grubbPhone(0), speaker: "Mr. Grubb", text: "Elmer! Chris! Danny! Where are you? The park opens in ten minutes and the trash cans are overflowing! Call me back!", voice: .boss),
+            Shot(scene: .phoneRing(girl: g, ship: onShip), text: "Ring! Ring! The caller ID says MR. GRUBB.", anim: 3),
+            Shot(scene: .phoneRing(girl: g, ship: onShip), speaker: girls ? "Christina" : "Chris", text: girls ? "It's Mr. Grubb! He still thinks we're Elmer, Chris and Danny." : "It's Mr. Grubb.", voice: girls ? .girl : .boy),
+            Shot(scene: .phoneRing(girl: g, ship: onShip), speaker: girls ? "Deirdre" : "Danny", text: "Let it ring.", voice: girls ? .girl : .boy),
+            Shot(scene: .grubbPhone(1), speaker: "Mr. Grubb", text: "This is Mr. Grubb AGAIN! Who's going to sweep the midway?! CALL ME BACK!", voice: .boss, sfx: .crash),
+            Shot(scene: .phoneRing(girl: g, ship: onShip), text: "Nobody calls him back.", anim: 2),
+        ]
+    }
+
+    /// Day 2's afternoon: the repo men take the rides and the bank forecloses the park. Mom and the kids hear about it.
+    static func parkClosing(girls: Bool, onShip: Bool) -> [Shot] {
+        var s = [
+            Shot(scene: .parkRepo(0), text: "That afternoon, a big repo truck pulls up to the gates of Funland Amusement Park.", sfx: .truck, anim: 3),
+            Shot(scene: .parkRepo(0), speaker: "Repo Man", text: "Are you Mr. Grubb? We're here to repossess the rides. You didn't make the payments.", voice: .repo),
+            Shot(scene: .parkRepo(1), speaker: "Mr. Grubb", text: "My rides?! Is there anything I can do?", voice: .boss),
+            Shot(scene: .parkRepo(1), speaker: "Repo Man", text: "There's nothing you can do, sir.", voice: .repo),
+            Shot(scene: .parkRepo(1), speaker: "Mr. Grubb", text: "You can't take my rides! I don't even have anyone to sweep up – my maintenance boys won't answer the phone!", voice: .boss, sfx: .crash),
+            Shot(scene: .parkRepo(1), speaker: "Repo Man", text: "Sir, you need to calm down.", voice: .repo),
+            Shot(scene: .parkRepo(2), text: "The repo men haul away the bumper cars, the carousel, the roller coaster and the Ferris wheel…", sfx: .truck, anim: 5),
+            Shot(scene: .parkRepo(3), text: "…until the park is empty.", sfx: .truck),
+            Shot(scene: .parkForeclosed, speaker: "Bank Representative", text: "Mr. Grubb, we're from the bank. Funland Amusement Park is now in foreclosure. We're locking the gates.", voice: .bank, sfx: .click),
+            Shot(scene: .parkForeclosed, speaker: "Mr. Grubb", text: "Nooooo!", voice: .boss),
+        ]
+        let news = Shot(scene: .tvNews(girl: girls ? 1 : 0, ship: onShip), speaker: "Newscaster",
+                        text: "Breaking news: Funland Amusement Park has closed for good. Repo men took the rides this afternoon, and the bank has foreclosed on the park.", voice: .teller)
+        if onShip {
+            s += [
+                Shot(scene: .tvNews(girl: 1, ship: true), text: "Between cruises, the girls watch the news on the TV in the game lounge.", sfx: .click),
+                news,
+                Shot(scene: .tvNews(girl: 1, ship: true), text: "Then Mom calls the ship.", sfx: .click),
+                Shot(scene: .tvNews(girl: 1, ship: true), speaker: "Mom", text: "Girls, did you see the news? Funland is closed for good!", voice: .mom),
+                Shot(scene: .tvNews(girl: 1, ship: true), speaker: "Ellie", text: "We saw it, Mom! Good thing we have our own cruise ship now.", voice: .girl),
+                Shot(scene: .tvNews(girl: 1, ship: true), speaker: "Christina", text: "And good thing we never called Mr. Grubb back!", voice: .girl),
+            ]
+        } else if girls {
+            s += [
+                Shot(scene: .tvNews(girl: 1, ship: false), text: "Mom turns on the TV news.", sfx: .click),
+                news,
+                Shot(scene: .tvNews(girl: 1, ship: false), speaker: "Mom", text: "Funland? Girls, that's where you used to work!", voice: .mom),
+                Shot(scene: .tvNews(girl: 1, ship: false), speaker: "Ellie", text: "Good thing we have a cruise ship now!", voice: .girl),
+            ]
+        } else {
+            s += [
+                Shot(scene: .tvNews(girl: 0, ship: false), text: "Mom rushes home from work and turns on the TV news.", sfx: .click),
+                news,
+                Shot(scene: .tvNews(girl: 0, ship: false), speaker: "Mom", text: "Funland? Boys, that's where you work!", voice: .mom),
+                Shot(scene: .tvNews(girl: 0, ship: false), speaker: "Elmer", text: "Worked, Mom.", voice: .boy),
+                Shot(scene: .tvNews(girl: 0, ship: false), speaker: "Chris", text: "Good thing we didn't call him back!", voice: .boy),
+                Shot(scene: .tvNews(girl: 0, ship: false), speaker: "Mom", text: "Well, at least you have your tournaments. Keep playing, boys – that prize money is going right into my account!", voice: .mom),
+            ]
+        }
+        return s
+    }
+
+    static func afterFirstGame(winner: Int, news: [Shot], parkClosed: Bool) -> [Shot] {
+        var s = [
             Shot(scene: .acceptJob, speaker: "The Woman", text: "You girls are naturals. Will you work for me? Bring passengers aboard each day, and we play games on the cruise.", voice: .hostess),
             Shot(scene: .acceptJob, speaker: "Ellie", text: "We accept!", voice: .girl, sfx: .coin),
-            Shot(scene: .portReturn, text: "The ship returns them to the port.", sfx: .horn, anim: 3),
-            Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "Who are you girls? And where are Elmer, Chris and Danny?", voice: .mom),
-            Shot(scene: .homeTell(0), speaker: "Ellie", text: "Mom, it's us! Mr. Grubb's arcade got repossessed and foreclosed…", voice: .girl),
-            Shot(scene: .homeTell(1), speaker: "Christina", text: "…then a pink cruise ship picked us up, and a machine turned us into girls!", voice: .girl),
+            Shot(scene: .acceptJob, speaker: "The Woman", text: "Wonderful! Tomorrow the ship will be waiting for you at the end of the pier.", voice: .hostess),
+            Shot(scene: .backyardShip(3), text: "The girls walk down the gangway into the back yard, just as Mom gets home from work.", anim: 3),
+            Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "Who are you girls? Where are Elmer, Chris and Danny? And why is there a cruise ship in my back yard?!", voice: .mom),
+            Shot(scene: .homeTell(0), speaker: "Ellie", text: "Mom, it's us! Mr. Grubb sent us home from the park, so we played poker tournaments on the Games for Girls app…", voice: .girl),
+            Shot(scene: .homeTell(1), speaker: "Christina", text: "…\(boyNames[winner]) won first place, and the mystery prize was the cruise ship! Then a machine aboard turned us into girls!", voice: .girl),
             Shot(scene: .homeTell(2), speaker: "Deirdre", text: "And now we have a new job: Games for Girls cruises!", voice: .girl),
-            Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "And what happened to that awful Mr. Grubb?", voice: .mom),
-            Shot(scene: .homeTell(0), speaker: "Ellie", text: "The repo men took his trike, so he had to walk home. He never came back.", voice: .girl),
-            Shot(scene: .homeTell(1), speaker: "Christina", text: "Good riddance to bad rubbish.", voice: .girl),
+        ]
+        if !news.isEmpty {
+            s.append(Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "Speaking of jobs – wait until you hear what happened to your old one!", voice: .mom))
+            s += news
+        } else if parkClosed {
+            s += [
+                Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "Well, it's a good thing. Funland is closed for good.", voice: .mom),
+                Shot(scene: .homeTell(1), speaker: "Christina", text: "Good riddance to bad rubbish.", voice: .girl),
+            ]
+        } else {
+            s += [
+                Shot(scene: .homeMom(.surprised), speaker: "Mom", text: "And what about Mr. Grubb and your jobs at the park?", voice: .mom),
+                Shot(scene: .homeTell(0), speaker: "Ellie", text: "We're not going back there. Ever.", voice: .girl),
+            ]
+        }
+        s += [
             Shot(scene: .homeMom(.happy), speaker: "Mom", text: "Well! I always wanted daughters. Get some sleep – you have a cruise tomorrow.", voice: .mom),
-            Shot(scene: .homeMom(.happy), speaker: "Mom", text: "Oh, and one more thing. A lady from a pink cruise ship came by this afternoon with a team of decorators. Go look at your bedrooms!", voice: .mom),
+            Shot(scene: .homeMom(.happy), speaker: "Mom", text: "Oh, and one more thing. The lady from that cruise ship sent a team of decorators upstairs while you were aboard. Go look at your bedrooms!", voice: .mom),
             Shot(scene: .bedrooms(asleep: false), text: "The girls open their bedroom doors. Their rooms have been redesigned for girls – pink walls, canopy beds, vanity mirrors and twinkle lights!", sfx: .sparkle),
             Shot(scene: .bedrooms(asleep: false), speaker: "Deirdre", text: "The woman from the ship did this for us!", voice: .girl),
             Shot(scene: .bedrooms(asleep: false), speaker: "Christina", text: "I love it!", voice: .girl),
             Shot(scene: .bedrooms(asleep: true), text: "Ellie, Christina and Deirdre climb into their new beds. Goodnight, girls!", anim: 3),
         ]
+        return s
     }
 
     /// Before lights-out (every night after the first), each girl stops at her vanity mirror to admire her new look.
@@ -291,11 +403,15 @@ enum Story {
             Shot(scene: .bankLobby(-1), speaker: "Bank Teller", text: "Good morning! How can I help you today?", voice: .teller),
             Shot(scene: .bankLobby(-1), speaker: "Mom", text: "My daughters would each like to make a deposit into their savings accounts.", voice: .mom),
         ]
-        for i in 0..<3 where deposits[i] > 0 {
-            let keep = pocket[i] > 0 ? " I'll keep $\(pocket[i]) for spending money." : ""
-            s.append(Shot(scene: .bankLobby(i), speaker: girlNames[i], text: "I'd like to deposit $\(deposits[i]), please.\(keep)", voice: .girl))
-            s.append(Shot(scene: .bankLobby(i), speaker: "Bank Teller", text: "Thank you, \(girlNames[i])! Your account balance is now $\(bank[i]).", voice: .teller, sfx: .coin))
-        }
+        // All three girls step up to the window together and make their deposits at the same time.
+        let savers = (0..<3).filter { deposits[$0] > 0 }
+        let amounts = savers.map { "\(girlNames[$0]) $\(deposits[$0])" }.joined(separator: ", ")
+        let keep = pocket.contains(where: { $0 > 0 }) ? " We'll keep the rest for spending money." : ""
+        let balances = savers.map { "\(girlNames[$0]) $\(bank[$0])" }.joined(separator: ", ")
+        s += [
+            Shot(scene: .bankLobby(3), speaker: "Ellie, Christina and Deirdre", text: "We'd like to make our deposits together, please! \(amounts).\(keep)", voice: .girl),
+            Shot(scene: .bankLobby(3), speaker: "Bank Teller", text: "Thank you, girls! Your new account balances: \(balances).", voice: .teller, sfx: .coin),
+        ]
         s += [
             Shot(scene: .bankLobby(-1), speaker: "Mom", text: "I'm so proud of you girls. A little in the bank every day really adds up!", voice: .mom),
             Shot(scene: .bankDrive(1), text: "Mom drives the girls back to the pier, where the ship is waiting.", sfx: .truck, anim: 3),
@@ -326,12 +442,13 @@ struct SceneContext {
         case "Customs Officer": return [Cast.customs]
         case "Bank Representative": return [Cast.bank1]
         case "Bank Teller": return [Cast.teller]
+        case "Newscaster": return [Cast.anchor]
         case "The Woman": return [Cast.hostess]
         case "Mom": return [Cast.mom]
         case "Elmer", "Ellie": return [Cast.kids[0]]
         case "Chris", "Christina": return [Cast.kids[1]]
         case "Danny", "Deirdre": return [Cast.kids[2]]
-        case "Elmer, Chris and Danny": return Cast.kids
+        case "Elmer, Chris and Danny", "Ellie, Christina and Deirdre": return Cast.kids
         default: return passengers.filter { $0.boyName == speaker || $0.girlName == speaker }.map(\.look)
         }
     }
@@ -790,8 +907,8 @@ func drawScene(_ ctx: inout GraphicsContext, _ kind: SceneKind, size: CGSize, p:
         }
         drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 50, y: floor), h: 120, mood: .happy, arms: .hands, facing: 1)
         for i in 0..<3 {
-            let atWindow = i == who
-            let x: CGFloat = atWindow ? 250 : 100 + CGFloat(i) * 42
+            let atWindow = i == who || who == 3
+            let x: CGFloat = who == 3 ? 166 + CGFloat(i) * 42 : (atWindow ? 250 : 100 + CGFloat(i) * 42)
             drawPerson(&ctx, look: Cast.kids[i], feet: CGPoint(x: x, y: floor), h: kidH, girl: 1, mood: .happy, arms: atWindow ? .up : .down, facing: 1)
         }
     case .endOfDay:
@@ -799,6 +916,193 @@ func drawScene(_ ctx: inout GraphicsContext, _ kind: SceneKind, size: CGSize, p:
         drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 330, y: floor), h: 120, mood: .happy, arms: .up, facing: -1)
         kids([100, 160, 220], girl: 1, mood: .happy, arms: .up)
         label("💵", CGPoint(x: 280, y: 60), .green, 26)
+    default:
+        drawParkScene(&ctx, kind, size: size, p: p, t: t, floor: floor, kidH: kidH, b: b)
+    }
+}
+
+/// The scenes added for the Funland opening, the tournaments, the ship in the back yard and the park closing.
+private func drawParkScene(_ ctx: inout GraphicsContext, _ kind: SceneKind, size: CGSize, p: Double, t: Double, floor: CGFloat, kidH: CGFloat, b: CGFloat) {
+    func kids(_ xs: [CGFloat], girl: Double, mood: Mood = .neutral, arms: Arms = .down, y: CGFloat? = nil, h: CGFloat = kidH, facing: CGFloat = 0, bob: CGFloat = 0) {
+        for (i, x) in xs.enumerated() {
+            drawPerson(&ctx, look: Cast.kids[i], feet: CGPoint(x: x, y: y ?? floor), h: h, girl: girl, mood: mood, arms: arms, facing: facing, bob: bob)
+        }
+    }
+    func label(_ s: String, _ at: CGPoint, _ c: Color = .white, _ size: CGFloat = 11) {
+        ctx.draw(Text(s).font(.system(size: size, weight: .bold, design: .rounded)).foregroundStyle(c), at: at)
+    }
+    /// The boys (or girls) on the couch with their iPads; `kid` is the one whose tournament just ended.
+    func couch(_ kid: Int, stage: Int, girl: Double) {
+        let xs: [CGFloat] = [140, 200, 260]
+        for i in 0..<3 {
+            let me = i == kid
+            let mood: Mood = stage == 0 ? .surprised : me ? (stage == 2 ? .happy : .sad) : .happy
+            let arms: Arms = me && stage == 2 ? .up : .hands
+            drawPerson(&ctx, look: Cast.kids[i], feet: CGPoint(x: xs[i], y: floor), h: kidH, girl: girl, mood: mood, arms: arms, facing: 0, bob: me && stage == 2 ? -CGFloat(abs(sin(t * 8))) * 6 : 0)
+            if !(me && stage == 2) {
+                drawIPad(&ctx, CGRect(x: xs[i] - 12, y: floor - kidH * 0.55, width: 24, height: 18), t: t + Double(i))
+            }
+        }
+    }
+
+    switch kind {
+    case .parkGate(let stage):
+        drawAmusementPark(&ctx, size, t: t)
+        drawParkGate(&ctx, size, x: 220, floor: floor)
+        let carY = floor + 4
+        switch stage {
+        case 0:
+            drawCar(&ctx, x: -140 + CGFloat(min(1, p * 1.2)) * 180, ground: carY, driver: Cast.mom, driverMood: .happy, kids: true)
+        case 1:
+            drawCar(&ctx, x: 40, ground: carY, driver: Cast.mom, driverMood: .happy)
+            kids([200, 235, 270], girl: 0, mood: .happy, arms: .wave, h: 80, facing: -1)
+        default:
+            drawCar(&ctx, x: 40 - CGFloat(p) * 260, ground: carY, driver: Cast.mom, driverMood: .happy)
+            kids([200, 235, 270], girl: 0, mood: .neutral, h: 80, facing: 1)
+            drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: 420 - CGFloat(min(1, p)) * 90, y: floor), h: 120, mood: .angry, arms: .point, facing: -1)
+        }
+    case .parkWork(let stage):
+        drawAmusementPark(&ctx, size, t: t)
+        let sweeping = stage == 1 || stage == 2
+        for (i, x) in [70.0, 140, 210].enumerated() {
+            let mood: Mood = stage == 3 && i == 1 ? .angry : stage >= 2 ? (stage == 4 ? .sad : .surprised) : .neutral
+            let arms: Arms = sweeping ? .mop : (stage == 3 && i == 1 ? .point : .down)
+            drawPerson(&ctx, look: Cast.kids[i], feet: CGPoint(x: x + (sweeping ? CGFloat(sin(t * 1.5 + Double(i))) * 8 : 0), y: floor), h: kidH, girl: 0,
+                       mood: mood, arms: arms, facing: stage >= 2 ? 1 : 0, bob: sweeping ? b * 3 : 0)
+        }
+        if stage == 1 {
+            // overflowing trash can
+            ctx.fill(Path(CGRect(x: 280, y: floor - 34, width: 24, height: 34)), with: .color(Color(red: 0.2, green: 0.45, blue: 0.3)))
+            label("🗑️", CGPoint(x: 292, y: floor - 44), .white, 14)
+        }
+        if stage != 1 {
+            let gx: CGFloat = stage == 2 ? 420 - CGFloat(min(1, p)) * 110 : 310
+            drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: gx, y: floor), h: 122, mood: .angry, arms: stage == 4 || stage == 0 ? .point : .hands, facing: -1, bob: stage == 4 ? b : 0)
+            if stage == 2 || stage == 3 {
+                ctx.fill(Path(CGRect(x: gx - 22, y: floor - 78, width: 16, height: 20)), with: .color(Color(red: 0.75, green: 0.55, blue: 0.3)))
+                ctx.fill(Path(CGRect(x: gx - 20, y: floor - 75, width: 12, height: 15)), with: .color(.white))
+            }
+            if stage == 4 || stage == 2 { label("💢", CGPoint(x: gx + 22, y: floor - 128), .red, 20) }
+        }
+    case .timeClock:
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.8, green: 0.8, blue: 0.75)))
+        ctx.fill(Path(CGRect(x: 0, y: size.height * 0.75, width: size.width, height: size.height * 0.25)), with: .color(Color(red: 0.5, green: 0.5, blue: 0.48)))
+        label("EMPLOYEES ONLY", CGPoint(x: 120, y: 30), Color(red: 0.6, green: 0.1, blue: 0.1), 12)
+        drawTimeClock(&ctx, at: CGPoint(x: 300, y: 110))
+        kids([170, 215, 260], girl: 0, mood: .sad, facing: 1)
+        label("CLUNK", CGPoint(x: 300, y: 158 + CGFloat(sin(t * 4)) * 2), .black, 9)
+    case .walkHome:
+        drawStreet(&ctx, size, offset: CGFloat(p) * 260)
+        kids([150, 195, 240], girl: 0, mood: .sad, y: floor - 26, facing: 1, bob: b * 2)
+    case .iPads(let kid, let stage):
+        drawLivingRoom(&ctx, size)
+        couch(kid, stage: stage, girl: 0)
+    case .appScreen:
+        drawAppScreen(&ctx, size, t: t)
+    case .backyardShip(let stage):
+        drawBackyard(&ctx, size, evening: stage == 3)
+        // the ship floats down out of the sky and parks on the lawn
+        let land = floor - 26
+        let wl = stage == 0 ? -40 + CGFloat(min(1, p * 1.1)) * (land + 40) : land
+        drawShip(&ctx, x: 150, waterline: wl, w: 240)
+        if stage == 0 && p < 0.95 {
+            for k in 0..<6 {
+                let u = (t * 1.3 + Double(k) / 6).truncatingRemainder(dividingBy: 1)
+                label("✨", CGPoint(x: 160 + CGFloat(k) * 40, y: wl + 20 + CGFloat(u) * 20), .yellow.opacity(1 - u), 12)
+            }
+        }
+        let gTop = CGPoint(x: 205, y: land - 240 * 0.22 * 0.9)
+        let gBot = CGPoint(x: 165, y: floor)
+        if stage > 0 {
+            var gw = Path(); gw.move(to: gBot); gw.addLine(to: gTop)
+            ctx.stroke(gw, with: .color(Color(white: 0.6)), lineWidth: 5)
+        }
+        switch stage {
+        case 0:
+            kids([60, 85, 110], girl: 0, mood: .surprised, arms: .up, h: 80, facing: 1)
+        case 1:
+            drawPerson(&ctx, look: Cast.hostess, feet: CGPoint(x: gBot.x + 4, y: floor), h: 112, mood: .happy, arms: .wave, facing: -1)
+            kids([60, 95, 130], girl: 0, mood: .surprised, arms: .hands, h: 82, facing: 1)
+        case 2:
+            drawPerson(&ctx, look: Cast.hostess, feet: gTop, h: 90, mood: .happy, arms: .wave, facing: -1)
+            for i in 0..<3 {
+                let start: CGFloat = 60 + CGFloat(i) * 35
+                let u = max(0, min(1, p * 1.6 - Double(2 - i) * 0.3))
+                let walk = min(1, u * 2), climb = max(0, u * 2 - 1)
+                let x = start + CGFloat(walk) * (gBot.x - start) + CGFloat(climb) * (gTop.x - 14 - gBot.x)
+                let y = floor + CGFloat(climb) * (gTop.y - floor)
+                if climb < 0.98 {
+                    drawPerson(&ctx, look: Cast.kids[i], feet: CGPoint(x: x, y: y), h: 82 * (1 - 0.15 * CGFloat(climb)), girl: 0, mood: .happy, facing: 1, bob: u > 0 && u < 1 ? b * 2 : 0)
+                }
+            }
+        default:
+            let dx = CGFloat(min(1, p)) * 80
+            kids([170 - dx, 195 - dx, 220 - dx], girl: 1, mood: .happy, arms: .wave, h: 84, facing: -1)
+            drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 75, y: floor), h: 116, mood: .surprised, arms: .up, facing: 1)
+        }
+    case .momEvening(let stage):
+        drawLivingRoom(&ctx, size, night: true)
+        drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 330, y: floor), h: 120, mood: stage == 2 ? .happy : .surprised, arms: stage == 2 ? .up : .hands, facing: -1)
+        kids([100, 160, 220], girl: 0, mood: stage == 0 ? .sad : .happy, arms: stage == 1 ? .wave : .down, facing: 1)
+        if stage == 2 { label("💵", CGPoint(x: 280, y: 60), .green, 24) }
+    case .boysMorning(let day):
+        drawLivingRoom(&ctx, size)
+        label("Day \(day)", CGPoint(x: 200, y: 30), Color(red: 0.6, green: 0.2, blue: 0.4), 18)
+        drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 330, y: floor), h: 120, mood: .happy, arms: .wave, facing: -1)
+        kids([100, 160, 220], girl: 0, mood: .happy, facing: 1)
+        for (i, x) in [100.0, 160, 220].enumerated() {
+            drawIPad(&ctx, CGRect(x: x - 12, y: floor - kidH * 0.55, width: 24, height: 18), t: t + Double(i))
+        }
+    case .grubbPhone(let stage):
+        drawParkOffice(&ctx, size, t: t)
+        // standing beside the desk, phone to his ear
+        drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: 260, y: floor), h: 124, mood: .angry, arms: stage == 1 ? .up : .hands, facing: -1, bob: stage == 1 ? b * 2 : 0)
+        label("📞", CGPoint(x: 246, y: floor - 108), .white, 16)
+        if stage == 1 { label("💢", CGPoint(x: 282, y: floor - 132), .red, 20) }
+    case .phoneRing(let g, let ship):
+        if ship {
+            drawGameLounge(&ctx, size)
+        } else {
+            drawLivingRoom(&ctx, size)
+        }
+        kids([90, 150, 210], girl: g, mood: .neutral, arms: .hands, facing: 1)
+        if !ship && g < 0.5 {
+            for (i, x) in [90.0, 150, 210].enumerated() {
+                drawIPad(&ctx, CGRect(x: x - 12, y: floor - kidH * 0.55, width: 24, height: 18), t: t + Double(i))
+            }
+        }
+        drawRingingPhone(&ctx, at: CGPoint(x: 300, y: floor - 70), t: t)
+    case .parkRepo(let stage):
+        let rides = stage == 2 ? 4 - Int(min(3.99, p * 4)) : stage == 3 ? 0 : 4
+        drawAmusementPark(&ctx, size, rides: rides, t: t, lightsOn: stage < 2)
+        drawTruck(&ctx, at: CGPoint(x: 70 - (stage == 0 ? CGFloat(1 - min(1, p)) * 140 : 0), y: floor), label: "REPO", load: stage >= 2 ? min(6, 6 - rides) : 0)
+        if stage >= 1 {
+            drawPerson(&ctx, look: Cast.repo1, feet: CGPoint(x: 200, y: floor), h: 122, mood: .neutral, arms: stage == 1 ? .hands : .carry, facing: 1)
+            drawPerson(&ctx, look: Cast.repo2, feet: CGPoint(x: 160, y: floor), h: 118, mood: .neutral, arms: .carry, facing: 1)
+            drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: 290, y: floor), h: 120, mood: stage == 1 ? .angry : .sad, arms: stage == 1 ? .point : .down, facing: -1, bob: stage == 1 ? b : 0)
+            if stage == 1 { label("💢", CGPoint(x: 312, y: floor - 125), .red, 18) }
+        } else {
+            drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: 290, y: floor), h: 120, mood: .surprised, arms: .down, facing: -1)
+        }
+    case .parkForeclosed:
+        drawAmusementPark(&ctx, size, rides: 0, t: t, lightsOn: false)
+        drawParkGate(&ctx, size, x: 120, floor: floor, foreclosed: true)
+        drawPerson(&ctx, look: Cast.bank1, feet: CGPoint(x: 310, y: floor), h: 122, arms: .hands, facing: -1)
+        drawPerson(&ctx, look: Cast.bank2, feet: CGPoint(x: 360, y: floor), h: 116, arms: .point, facing: -1)
+        drawPerson(&ctx, look: Cast.boss, feet: CGPoint(x: 60, y: floor), h: 120, mood: .sad, arms: .up, facing: 1)
+    case .tvNews(let g, let ship):
+        if ship { drawGameLounge(&ctx, size) } else { drawLivingRoom(&ctx, size, night: true) }
+        drawTV(&ctx, CGRect(x: 150, y: 40, width: 120, height: 78), t: t)
+        // the newscaster in the corner of the screen
+        var inset = ctx
+        inset.clip(to: Path(CGRect(x: 150, y: 40, width: 40, height: 60)))
+        drawPerson(&inset, look: Cast.anchor, feet: CGPoint(x: 170, y: 130), h: 90, mood: .neutral, arms: .down)
+        kids(ship ? [80, 300, 350] : [60, 105, 150], girl: g, mood: .surprised, arms: .hands, y: floor, facing: ship ? 0 : 1)
+        if !ship {
+            drawPerson(&ctx, look: Cast.mom, feet: CGPoint(x: 330, y: floor), h: 120, mood: .surprised, arms: .point, facing: -1)
+        }
+    default:
+        break
     }
 }
 
